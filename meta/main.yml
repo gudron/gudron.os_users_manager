@@ -1,31 +1,27 @@
+---
 galaxy_info:
   author: Alex V Kotelnikov
   description: Role for manage os users and groups
   license: Apache
-
-  min_ansible_version: 2.4
-
+  min_ansible_version: "2.15"
   platforms:
+    # Codenames are required by the Galaxy metadata schema.
     - name: Ubuntu
       versions:
-        - 18.04
-        - 16.04
+        - focal
+        - jammy
+        - noble
     - name: Debian
       versions:
-        - 8.0
-        - 9.0
+        - bullseye
+        - bookworm
     - name: Alpine
       versions:
-        - 3.11
-
+        - all
   galaxy_tags:
-    - users
     - groups
-    - linux users
-    - linux groups
-    - manage linux users
-    - manage linux groups
-    - manage linux users and groups
+    - linux
+    - users
 
 allow_duplicates: true
 dependencies: []

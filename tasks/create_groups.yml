@@ -1,10 +1,8 @@
 ---
 - name: Create group
-  group:
+  ansible.builtin.group:
     name: "{{ group.name }}"
     state: present
   loop: "{{ groups_list_params }}"
   loop_control:
     loop_var: group
-  # notify:
-  #   - os:group:created

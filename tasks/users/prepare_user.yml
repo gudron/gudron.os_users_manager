@@ -13,8 +13,6 @@
     state: "{{ user.state | default('present') }}"
     update_password: "{{ 'always' if user.force_password_change | default(false) else 'on_create' }}"
   no_log: true
-  # notify:
-  #   - os:user:created
   # A ready-made hash in `password_hash` is used as is; a plaintext
   # `password` is hashed only when no hash is given; without both the
   # user is created with a locked password ('!').
