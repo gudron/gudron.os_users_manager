@@ -2,6 +2,9 @@
 - name: Include OS-specific variables
   ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
 
+- name: Include input validation tasks
+  ansible.builtin.include_tasks: validate.yml
+
 - name: Include create user tasks
   ansible.builtin.include_tasks: "{{ tasks_name }}"
   loop:

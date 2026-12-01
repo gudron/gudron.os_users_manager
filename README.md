@@ -24,6 +24,10 @@ Role Variables
   * `name: string`
     User name.
 
+  * `shell: string`
+    User shell. Required; the shell basename must be a key of the
+    OS-specific `shells` whitelist (see [Input validation](#input-validation)).
+
   * `is_sudo: boolean`
     Flag indicating that the user is an sudo.
 
@@ -109,6 +113,34 @@ Role Variables
       > `<priv>.pub` and ignored `pub`). Paths to private keys must
       > not be passed to the role anymore.
 
+Input validation
+----------------
+
+The role validates `groups_list_params` and `users_list_params`
+before any group or user is created or changed, and fails fast with
+a descriptive error message when the input is invalid. Validation
+rules:
+
+  * `groups_list_params` items: `name` is required and must match
+    `^[a-z_][a-z0-9_-]{0,31}$`.
+
+  * `users_list_params` items:
+
+    * `name` is required and must match
+      `^[a-z_][a-z0-9_-]{0,31}$` (1-32 characters: a lowercase letter
+      or underscore, followed by lowercase letters, digits,
+      underscores or dashes);
+
+    * `shell` is required; its basename must be one of the shells
+      supported by the target OS (the `shells` whitelist from
+      `vars/<distribution>.yml`, e.g. `bash`, `zsh`, `sh`, `true`,
+      `false` on Ubuntu/Debian);
+
+    * `groups`, when set, must be a list of group names.
+
+Password and password hash values are never included in validation
+error messages.
+
 Passwords and ansible-vault
 ---------------------------
 
@@ -167,6 +199,7 @@ Example Playbook
 
             users_list_params:
               - name: example_user
+                shell: /bin/bash
                 is_sudo: true
                 no_pwd_sudo: true
                 password: "{{ vault_example_user_password }}"

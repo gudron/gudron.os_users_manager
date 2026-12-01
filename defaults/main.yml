@@ -4,6 +4,7 @@ groups_list_params:
 
 users_list_params:
   - name: example_user
+    shell: /bin/bash
     is_sudo: true
     no_pwd_sudo: true
     # Set `password` (plaintext, stored only in ansible-vault encrypted

@@ -1,0 +1,110 @@
+---
+- name: Check group names are defined
+  ansible.builtin.assert:
+    fail_msg: >-
+      Group item #{{ group_index }}: "name" must be defined
+      and non-empty.
+    quiet: true
+    that:
+      - group['name'] is defined
+      - group['name'] | default('') | length > 0
+  loop: "{{ groups_list_params }}"
+  loop_control:
+    index_var: group_index
+    loop_var: group
+
+- name: Check group name formats
+  ansible.builtin.assert:
+    fail_msg: >-
+      Group "{{ group['name'] }}": the name must match
+      "^[a-z_][a-z0-9_-]{0,31}$" (1-32 characters: a lowercase letter
+      or underscore, followed by lowercase letters, digits, underscores
+      or dashes).
+    quiet: true
+    that:
+      - group['name'] is match('^[a-z_][a-z0-9_-]{0,31}$')
+  loop: "{{ groups_list_params }}"
+  loop_control:
+    loop_var: group
+
+# Strip secret fields (password, password_hash, ...) from user items
+# before looping: per-item loop output echoes the loop variable, so
+# asserts must iterate over sanitized dicts to keep secrets out of logs.
+- name: Build sanitized user list for validation
+  ansible.builtin.set_fact:
+    users_list_params_validated: >-
+      {{
+        users_list_params
+        | map('dict2items')
+        | map('selectattr', 'key', 'in', ['name', 'shell', 'groups'])
+        | map('items2dict')
+        | list
+      }}
+
+- name: Check user names are defined
+  ansible.builtin.assert:
+    fail_msg: >-
+      User item #{{ user_index }}: "name" must be defined
+      and non-empty.
+    quiet: true
+    that:
+      - user['name'] is defined
+      - user['name'] | default('') | length > 0
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    index_var: user_index
+    loop_var: user
+
+- name: Check user name formats
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": the name must match
+      "^[a-z_][a-z0-9_-]{0,31}$" (1-32 characters: a lowercase letter
+      or underscore, followed by lowercase letters, digits, underscores
+      or dashes).
+    quiet: true
+    that:
+      - user['name'] is match('^[a-z_][a-z0-9_-]{0,31}$')
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
+
+- name: Check user shells are defined
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": "shell" must be defined
+      and non-empty.
+    quiet: true
+    that:
+      - user['shell'] is defined
+      - user['shell'] | default('') | length > 0
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
+
+- name: Check user shells are supported
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": shell "{{ user['shell'] }}" is not
+      supported on this OS; the shell basename must be one of:
+      {{ shells.keys() | sort | join(', ') }}.
+    quiet: true
+    that:
+      - user['shell'] | default('') | basename in shells
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
+
+- name: Check user groups are lists
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": "groups" must be a list
+      of group names.
+    quiet: true
+    that:
+      - >-
+        user['groups'] is not defined
+        or (user['groups'] is sequence and user['groups'] is not string)
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
