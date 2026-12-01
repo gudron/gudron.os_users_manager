@@ -1,0 +1,26 @@
+---
+- name: Prepare test platforms
+  hosts: all
+  become: true
+  gather_facts: true
+  vars_files:
+    - vars/test_fixtures.yml
+  tasks:
+    # Minimal Alpine images do not ship the shadow package, so the
+    # user and group modules cannot manage accounts there.
+    - name: Install shadow package on Alpine
+      ansible.builtin.package:
+        name: shadow
+        state: present
+      when: ansible_distribution == 'Alpine'
+
+    # The user must exist before the role runs: with the default
+    # `update_password: on_create` the role must not replace the
+    # password hash of an existing account.
+    - name: Pre-create user with an existing password hash
+      ansible.builtin.user:
+        name: molecule_preserved
+        password: '{{ molecule_preserved_password_hash }}'
+        shell: /bin/bash
+        state: present
+      no_log: true

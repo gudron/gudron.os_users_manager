@@ -1,6 +1,8 @@
 ---
 galaxy_info:
   author: Alex V Kotelnikov
+  namespace: gudron
+  role_name: os_users_manager
   description: Role for manage os users and groups
   license: Apache
   min_ansible_version: "2.15"

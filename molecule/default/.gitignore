@@ -1,0 +1,2 @@
+# Run log captured for the leaked-secret scan of the verify stage.
+ansible-output.log

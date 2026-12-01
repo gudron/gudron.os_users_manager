@@ -281,6 +281,34 @@ Example Playbook
                       exclusive: true
                       comment: ansible_example_inline
 
+Testing
+-------
+
+The role is tested with [Molecule](https://docs.ansible.com/molecule/)
+using the docker driver. Prerequisites:
+
+  * a running docker daemon;
+  * Python test dependencies from `requirements.txt`
+    (`pip install -r requirements.txt`);
+  * Ansible collections from `molecule/default/collections.yml`
+    (`ansible-galaxy collection install -r molecule/default/collections.yml`).
+
+Run the full test sequence:
+
+```shell
+molecule test
+```
+
+The scenario converges the role on Debian, Ubuntu and Alpine
+containers and verifies the security requirements: no empty or
+unusable password fields for active users, correct password hashes,
+untouched password hashes of pre-existing users (the default
+`update_password: on_create` behaviour), locked accounts for users
+without a password, correct `~/.ssh` and `authorized_keys`
+permissions, and no plaintext passwords or password hashes leaking
+into the Ansible output (the run log `molecule/default/ansible-output.log`
+captured via `ANSIBLE_LOG_PATH` is scanned by the verify stage).
+
 License
 -------
 

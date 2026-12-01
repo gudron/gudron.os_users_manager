@@ -1,0 +1,38 @@
+---
+driver:
+  name: docker
+
+platforms:
+  - name: debian-12
+    image: geerlingguy/docker-debian12-ansible:latest
+    pre_build_image: true
+
+  - name: ubuntu-24-04
+    image: geerlingguy/docker-ubuntu2404-ansible:latest
+    pre_build_image: true
+
+  # The minimal Alpine image gets Python and sudo from the default
+  # Molecule Dockerfile, so no pre-built image is used here.
+  - name: alpine-3-23
+    image: alpine:3.23
+
+provisioner:
+  name: ansible
+  options:
+    # Verbose output makes the leaked-secret scan of the run log
+    # meaningful: more task detail is captured, while no_log keeps
+    # protecting the secret-bearing tasks.
+    verbose: true
+  env:
+    # Every scenario run (create, prepare, converge, idempotence,
+    # verify) appends its output to this log; the path is relative to
+    # the scenario directory, which is the working directory of all
+    # scenario runs. The verify stage scans the log for leaked test
+    # passwords and password hashes and removes it afterwards.
+    ANSIBLE_LOG_PATH: ./ansible-output.log
+
+scenario:
+  name: default
+
+verifier:
+  name: ansible

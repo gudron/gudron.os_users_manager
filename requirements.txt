@@ -1,0 +1,9 @@
+# Python dependencies for the Molecule test scenario.
+ansible-lint>=6.0
+docker>=7.0
+molecule>=6.0
+molecule-plugins[docker]>=23.6
+# Required on the controller for the password_hash('sha512') filter
+# used by the role and by verify.yml; not a dependency of ansible-core.
+passlib>=1.7
+yamllint>=1.30

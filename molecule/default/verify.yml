@@ -1,0 +1,277 @@
+---
+- name: Verify security requirements
+  hosts: all
+  become: true
+  gather_facts: false
+  vars_files:
+    - vars/test_fixtures.yml
+  vars:
+    molecule_shadow_content: '{{ molecule_shadow.content | b64decode }}'
+  tasks:
+    # The shadow file is read once; all password assertions below work
+    # on the registered content, and no_log keeps it out of the run
+    # log scanned by the leaked-secret check.
+    - name: Read the shadow file
+      ansible.builtin.slurp:
+        src: /etc/shadow
+      register: molecule_shadow
+      no_log: true
+
+    # The loops below iterate over user names only: loop results echo
+    # the loop variable, so looping over full user dicts would leak
+    # the fixture passwords into verbose output.
+    - name: Assert test users have shadow entries
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: 'User "{{ item }}" has no entry in /etc/shadow.'
+        that:
+          - molecule_shadow_content is search('(?m)^' ~ item ~ ':')
+      loop: '{{ molecule_test_users | map(attribute="name") | list }}'
+      loop_control:
+        label: '{{ item }}'
+
+    - name: Build the map of test user password hashes
+      ansible.builtin.set_fact:
+        molecule_shadow_hashes: >-
+          {{
+            molecule_shadow_hashes | default({})
+            | combine({item: molecule_user_shadow_line.split(':')[1]})
+          }}
+      loop: '{{ molecule_test_users | map(attribute="name") | list }}'
+      loop_control:
+        label: '{{ item }}'
+      no_log: true
+      vars:
+        molecule_user_shadow_line: >-
+          {{
+            molecule_shadow_content.splitlines()
+            | select('match', '^' ~ item ~ ':')
+            | first
+          }}
+
+    - name: Assert active users have a usable password hash
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "{{ item }}": the /etc/shadow password field must
+          contain a crypt hash and must not be empty, locked ('!')
+          or unusable ('*').
+        that:
+          - molecule_shadow_hashes[item] | length > 0
+          - molecule_shadow_hashes[item] not in ['!', '*']
+          - molecule_shadow_hashes[item] is match('^\$[0-9a-zA-Z]+\$')
+      loop:
+        - molecule_plain
+        - molecule_hashed
+        - molecule_preserved
+      loop_control:
+        label: '{{ item }}'
+
+    - name: Assert users without a password stay locked
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "{{ item }}": the /etc/shadow password field must be
+          '!' (locked) because no password was given to the role.
+        that:
+          - molecule_shadow_hashes[item] == '!'
+      loop:
+        - molecule_keyed
+        - molecule_locked
+      loop_control:
+        label: '{{ item }}'
+
+    # Re-hashing the test password with the salt of the stored hash
+    # must reproduce the stored hash; the stored hash was produced by
+    # the same password_hash filter with default rounds, so salt and
+    # rounds match.
+    - name: Assert the plaintext user password verifies
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "molecule_plain": the /etc/shadow password hash does
+          not verify against the test password.
+        that:
+          - >-
+            molecule_shadow_hashes['molecule_plain']
+            == molecule_plain_password
+            | password_hash('sha512', molecule_plain_salt)
+      vars:
+        molecule_plain_password: >-
+          {{
+            (molecule_test_users
+             | selectattr('name', 'equalto', 'molecule_plain')
+             | first)['password']
+          }}
+        # Salt field of the stored sha512crypt hash
+        # ($6$rounds=<rounds>$<salt>$<checksum>).
+        molecule_plain_salt: "{{ molecule_shadow_hashes['molecule_plain'].split('$')[3] }}"
+
+    - name: Assert the pre-hashed user password is installed as is
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "molecule_hashed": the /etc/shadow password hash
+          differs from the password_hash given to the role.
+        that:
+          - >-
+            molecule_shadow_hashes['molecule_hashed']
+            == molecule_hashed_password_hash
+      vars:
+        molecule_hashed_password_hash: >-
+          {{
+            (molecule_test_users
+             | selectattr('name', 'equalto', 'molecule_hashed')
+             | first)['password_hash']
+          }}
+
+    - name: Assert the existing user password is not changed
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          User "molecule_preserved": the role changed the password
+          hash of an existing user although force_password_change is
+          not set.
+        that:
+          - >-
+            molecule_shadow_hashes['molecule_preserved']
+            == molecule_preserved_password_hash
+
+    - name: Check SSH key paths of the keyed user
+      ansible.builtin.stat:
+        path: '{{ item }}'
+      loop:
+        - /home/molecule_keyed/.ssh
+        - /home/molecule_keyed/.ssh/authorized_keys
+      loop_control:
+        label: '{{ item }}'
+      register: molecule_ssh_key_stats
+
+    - name: Assert SSH directory permissions
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_keyed/.ssh directory must exist, be
+          owned by molecule_keyed and have mode 0700.
+        that:
+          - molecule_ssh_key_stats.results[0].stat.exists
+          - molecule_ssh_key_stats.results[0].stat.isdir
+          - molecule_ssh_key_stats.results[0].stat.mode == '0700'
+          - molecule_ssh_key_stats.results[0].stat.pw_name == 'molecule_keyed'
+          - molecule_ssh_key_stats.results[0].stat.gr_name == 'molecule_keyed'
+
+    - name: Assert authorized_keys permissions
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_keyed/.ssh/authorized_keys file must
+          exist, be owned by molecule_keyed and have mode 0600.
+        that:
+          - molecule_ssh_key_stats.results[1].stat.exists
+          - molecule_ssh_key_stats.results[1].stat.isreg
+          - molecule_ssh_key_stats.results[1].stat.mode == '0600'
+          - molecule_ssh_key_stats.results[1].stat.pw_name == 'molecule_keyed'
+          - molecule_ssh_key_stats.results[1].stat.gr_name == 'molecule_keyed'
+
+    - name: Read authorized_keys of the keyed user
+      ansible.builtin.slurp:
+        src: /home/molecule_keyed/.ssh/authorized_keys
+      register: molecule_authorized_keys
+
+    - name: Assert the test SSH key is installed
+      ansible.builtin.assert:
+        quiet: true
+        fail_msg: >-
+          The /home/molecule_keyed/.ssh/authorized_keys file does
+          not contain the test SSH public key.
+        that:
+          - molecule_ssh_public_key in (molecule_authorized_keys.content | b64decode)
+
+# The provisioner appends the output of every scenario run (create,
+# prepare, converge, idempotence, verify) to ansible-output.log in the
+# scenario directory (ANSIBLE_LOG_PATH in molecule.yml); this play
+# proves that neither the test passwords nor any password hash leaked
+# into that output, then removes the log so the next run is scanned
+# from a clean state.
+- name: Verify Ansible output contains no secrets
+  hosts: localhost
+  gather_facts: false
+  vars_files:
+    - vars/test_fixtures.yml
+  vars:
+    molecule_output_log_content: '{{ molecule_output_log.content | b64decode }}'
+  tasks:
+    - name: Scan the Ansible output log for leaked secrets
+      block:
+        - name: Check the Ansible output log
+          ansible.builtin.stat:
+            path: '{{ playbook_dir }}/ansible-output.log'
+          register: molecule_output_log_stat
+
+        - name: Assert the Ansible output log exists
+          ansible.builtin.assert:
+            quiet: true
+            fail_msg: >-
+              The Ansible output log is missing: run the checks
+              through molecule, so that ANSIBLE_LOG_PATH from
+              molecule.yml captures the run output.
+            that:
+              - molecule_output_log_stat.stat.exists
+
+        - name: Read the Ansible output log
+          ansible.builtin.slurp:
+            src: '{{ playbook_dir }}/ansible-output.log'
+          register: molecule_output_log
+          no_log: true
+
+        - name: Assert no plaintext test password leaked into the output
+          ansible.builtin.assert:
+            quiet: true
+            fail_msg: >-
+              The Ansible output log contains the plaintext password
+              of test user "{{ item }}".
+            that:
+              - molecule_scanned_password not in molecule_output_log_content
+          loop: >-
+            {{
+              molecule_test_users
+              | selectattr('password', 'defined')
+              | map(attribute='name')
+              | list
+            }}
+          loop_control:
+            label: '{{ item }}'
+          vars:
+            molecule_scanned_password: >-
+              {{
+                (molecule_test_users
+                 | selectattr('name', 'equalto', item)
+                 | first)['password']
+              }}
+
+        - name: Assert no password hash leaked into the output
+          ansible.builtin.assert:
+            quiet: true
+            fail_msg: >-
+              The Ansible output log contains a string with the
+              crypt hash prefix "{{ item }}".
+            that:
+              - item not in molecule_output_log_content
+          loop:
+            - '$1$'
+            - '$5$'
+            - '$6$'
+            - '$y$'
+          loop_control:
+            label: '{{ item }}'
+
+        # The removal runs only after a successful scan, so a failed
+        # scan leaves the log in place for post-mortem debugging.
+        # The running ansible-playbook process appends to the log
+        # through a file handle opened at process start, so removing
+        # the file here only discards the remainder of the current
+        # run; the next scenario run starts from a clean log.
+        - name: Remove the scanned Ansible output log
+          ansible.builtin.file:
+            path: '{{ playbook_dir }}/ansible-output.log'
+            state: absent
