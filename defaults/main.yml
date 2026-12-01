@@ -11,6 +11,8 @@ users_list_params:
     # variables) or a ready-made `password_hash` to assign a password;
     # without both the user is created with a locked password.
     email: example@example.com
+    # Set `append_groups: true` to only add the groups listed below
+    # without revoking memberships managed outside the role.
     groups:
       - sudo
       - example_group

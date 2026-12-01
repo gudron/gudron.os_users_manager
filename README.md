@@ -76,6 +76,17 @@ Role Variables
   * `groups: list`
     The list of groups the user is a member of.
 
+  * `append_groups: boolean`
+    Flag indicating that the user is only added to the groups listed
+    in `groups`, without revoking existing memberships. Defaults to
+    `false`.
+
+    When `false` (default), the role is the source of truth for the
+    user's group membership: memberships in groups not listed in
+    `groups` are revoked, even if they were granted outside the
+    role. Set `append_groups: true` if some of the user's group
+    memberships are managed outside this role.
+
   * `ssh: dict`
     The dictionary of user ssh settings.
 

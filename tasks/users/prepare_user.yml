@@ -1,6 +1,7 @@
 ---
 - name: Create user
   ansible.builtin.user:
+    append: "{{ user.append_groups | default(false) }}"
     create_home: true
     groups: "{{ user.groups | default([]) | join(',') }}"
     name: "{{ user.name }}"
