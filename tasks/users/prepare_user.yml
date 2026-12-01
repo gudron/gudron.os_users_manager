@@ -1,37 +1,30 @@
 ---
-- name: Create User
-  user:
+- name: Create user
+  ansible.builtin.user:
+    create_home: true
+    groups: "{{ user.groups | default([]) | join(',') }}"
     name: "{{ user.name }}"
     password: "{{ user.password | password_hash('sha512') }}"
     shell: "{{ shells[user.shell | basename]['bin_path'] | default('/bin/ash') }}"
     state: present
-    create_home: yes
-    groups: "{{ user.groups | default([]) | join(',') }}"
     update_password: always
   no_log: true
-  when:
-    - ansible_distribution != 'Alpine'
   # notify:
   #   - os:user:created
 
-- name: Inlcude prepare Alpine user tasks
-  include_tasks: ./prepare_user_alpine.yml
-  when:
-    - ansible_distribution == 'Alpine'
-
-- name: Create user ssh directory
-  file:
-    path: "/home/{{ user.name }}/.ssh/"
-    state: directory
-    owner: "{{ user.name }}"
+- name: Create user SSH directory
+  ansible.builtin.file:
     group: "{{ user.name }}"
     mode: "u=rwx"
+    owner: "{{ user.name }}"
+    path: "/home/{{ user.name }}/.ssh/"
+    state: directory
 
-- name: Put user ssh public key
-  authorized_key:
-    user: "{{ user.name }}"
-    state: present
+- name: Put user SSH public key
+  ansible.posix.authorized_key:
     key: "{{ lookup('file', ssh_key.priv + '.pub') }}"
+    state: present
+    user: "{{ user.name }}"
   loop: "{{ user['ssh']['keys'] }}"
   loop_control:
     loop_var: ssh_key

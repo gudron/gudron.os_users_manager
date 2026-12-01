@@ -1,9 +1,9 @@
 ---
-- name: Include OS-specific variables.
-  include_vars: "{{ ansible_distribution }}.yml"
+- name: Include OS-specific variables
+  ansible.builtin.include_vars: "{{ ansible_distribution }}.yml"
 
-- name: Inlcude create user tasks
-  include_tasks: "{{ tasks_name }}"
+- name: Include create user tasks
+  ansible.builtin.include_tasks: "{{ tasks_name }}"
   loop:
     - create_groups.yml
     - create_users.yml
