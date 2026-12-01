@@ -7,7 +7,7 @@
     password: "{{ user.password | password_hash('sha512') }}"
     shell: "{{ shells[user.shell | basename]['bin_path'] | default('/bin/ash') }}"
     state: present
-    update_password: always
+    update_password: "{{ 'always' if user.force_password_change | default(false) else 'on_create' }}"
   no_log: true
   # notify:
   #   - os:user:created

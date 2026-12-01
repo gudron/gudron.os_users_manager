@@ -33,6 +33,21 @@ Role Variables
   * `password: string`
     User password.
 
+    The password is set only when the user is created. To force a
+    password change on an existing user, set `force_password_change: true`
+    for that user.
+
+  * `force_password_change: boolean`
+    Flag indicating that the user password must be updated even if the
+    user already exists. Defaults to `false`.
+
+    ```yaml
+    users_list_params:
+      - name: example_user
+        password: "new_example_password"
+        force_password_change: true
+    ```
+
   * `email: string`
     User email.
 
