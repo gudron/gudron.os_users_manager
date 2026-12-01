@@ -1,6 +1,7 @@
 ---
 - name: Inlcude Tasks
   include_tasks: users/prepare_user.yml
+  no_log: true
   vars:
     user: "{{ user_params }}"
   loop: "{{ users_list_params }}"

@@ -8,7 +8,7 @@
     create_home: yes
     groups: "{{ user.groups | default([]) | join(',') }}"
     update_password: always
-  no_log: no
+  no_log: true
   when:
     - ansible_distribution != 'Alpine'
   # notify:
@@ -35,4 +35,4 @@
   loop: "{{ user['ssh']['keys'] }}"
   loop_control:
     loop_var: ssh_key
-  no_log: yes
+  no_log: true

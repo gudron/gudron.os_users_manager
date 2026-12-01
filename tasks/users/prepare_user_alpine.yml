@@ -21,3 +21,4 @@
 
 - name: Set user password
   command: "echo {{ user.name }}:{{ user.password | password_hash('sha512') }} | chpasswd"
+  no_log: true
