@@ -31,11 +31,29 @@ Role Variables
     Flag indicating that the user can use sudo privelegies without promt password.
 
   * `password: string`
-    User password.
+    User password in plaintext. Optional.
+
+    The plaintext password is hashed with sha512crypt (`password_hash('sha512')`)
+    before it is passed to the target host. It is ignored when
+    `password_hash` is set.
+
+    Never store plaintext passwords in plain variables or inventory.
+    Always keep them in ansible-vault encrypted variables (see
+    [Passwords and ansible-vault](#passwords-and-ansible-vault)).
 
     The password is set only when the user is created. To force a
     password change on an existing user, set `force_password_change: true`
     for that user.
+
+  * `password_hash: string`
+    Ready-made crypt hash of the user password, e.g. sha512crypt
+    (`$6$...`). Optional.
+
+    The hash is passed to the target host as is, without re-hashing.
+    It takes priority over `password`.
+
+    If neither `password_hash` nor `password` is set, the user is
+    created with a locked password (`!` in the shadow file).
 
   * `force_password_change: boolean`
     Flag indicating that the user password must be updated even if the
@@ -44,7 +62,7 @@ Role Variables
     ```yaml
     users_list_params:
       - name: example_user
-        password: "new_example_password"
+        password: "{{ vault_example_user_password }}"
         force_password_change: true
     ```
 
@@ -59,6 +77,44 @@ Role Variables
 
     * `keys: list`
       The list of user ssh private and public keys
+
+Passwords and ansible-vault
+---------------------------
+
+Plaintext user passwords must never be stored in plain variables or
+inventory. Store them only in ansible-vault encrypted files, using the
+`vault_` indirection pattern: the real secret lives in an encrypted
+`vault` file under a `vault_`-prefixed name, while the `vars` file
+references it.
+
+1. Create a `group_vars/<group>/` directory with two files: `vars` and
+   `vault`.
+2. Put the real secret into the `vault` file under a `vault_`-prefixed
+   name:
+
+   ```yaml
+   # group_vars/example_project/vault
+   vault_example_user_password: "new_example_password"
+   ```
+
+3. Reference it from the `vars` file:
+
+   ```yaml
+   # group_vars/example_project/vars
+   users_list_params:
+     - name: example_user
+       password: "{{ vault_example_user_password }}"
+   ```
+
+4. Encrypt the `vault` file:
+
+   ```shell
+   ansible-vault encrypt group_vars/example_project/vault
+   ```
+
+Alternatively, generate a hash beforehand (e.g.
+`mkpasswd -m sha-512`) and pass it via `password_hash`, so the
+plaintext password never reaches the control machine.
 
 Dependencies
 ------------
@@ -82,7 +138,7 @@ Example Playbook
               - name: example_user
                 is_sudo: true
                 no_pwd_sudo: true
-                password: "example_password"
+                password: "{{ vault_example_user_password }}"
                 email: example@example.com
                 groups:
                   - sudo

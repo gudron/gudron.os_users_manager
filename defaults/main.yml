@@ -6,7 +6,9 @@ users_list_params:
   - name: example_user
     is_sudo: true
     no_pwd_sudo: true
-    password: "example_password"
+    # Set `password` (plaintext, stored only in ansible-vault encrypted
+    # variables) or a ready-made `password_hash` to assign a password;
+    # without both the user is created with a locked password.
     email: example@example.com
     groups:
       - sudo

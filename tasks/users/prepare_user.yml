@@ -4,13 +4,19 @@
     create_home: true
     groups: "{{ user.groups | default([]) | join(',') }}"
     name: "{{ user.name }}"
-    password: "{{ user.password | password_hash('sha512') }}"
+    password: "{{ user_password }}"
     shell: "{{ shells[user.shell | basename]['bin_path'] | default('/bin/ash') }}"
     state: present
     update_password: "{{ 'always' if user.force_password_change | default(false) else 'on_create' }}"
   no_log: true
   # notify:
   #   - os:user:created
+  # A ready-made hash in `password_hash` is used as is; a plaintext
+  # `password` is hashed only when no hash is given; without both the
+  # user is created with a locked password ('!').
+  vars:
+    user_password: "{{ user.password_hash | default(user_password_from_plaintext, true) }}"
+    user_password_from_plaintext: "{{ user.password | password_hash('sha512') if user.password | default('') | length > 0 else '!' }}"
 
 - name: Create user SSH directory
   ansible.builtin.file:
