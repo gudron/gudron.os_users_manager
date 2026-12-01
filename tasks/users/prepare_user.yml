@@ -26,12 +26,58 @@
     path: "/home/{{ user.name }}/.ssh/"
     state: directory
 
+- name: Check user SSH key items
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user.name }}": SSH key item
+      "{{ ssh_key['comment'] | default('#' ~ ssh_key_index) }}"
+      must define "key" (inline public key content) or "pub"
+      (path to a public key file on the control machine).
+    quiet: true
+    that:
+      - ssh_key['key'] is defined or ssh_key['pub'] is defined
+  loop: "{{ user['ssh']['keys'] }}"
+  loop_control:
+    index_var: ssh_key_index
+    loop_var: ssh_key
+
+- name: Check user SSH key formats
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user.name }}": SSH key item
+      "{{ ssh_key['comment'] | default('#' ~ ssh_key_index) }}"
+      is not a supported public key; the key must start with
+      "ssh-rsa", "ssh-ed25519" or "ecdsa-sha2-nistp256/384/521".
+    quiet: true
+    that:
+      - >-
+        user_ssh_key_content
+        is match('^(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(256|384|521)) ')
+  loop: "{{ user['ssh']['keys'] }}"
+  loop_control:
+    index_var: ssh_key_index
+    loop_var: ssh_key
+  vars:
+    # Resolved key content: inline `key` takes priority over the `pub`
+    # file path; the ternary avoids reading the file when `key` is set.
+    user_ssh_key_content: >-
+      {{ ssh_key['key'] if ssh_key['key'] is defined
+         else lookup('file', ssh_key['pub']) }}
+
 - name: Put user SSH public key
   ansible.posix.authorized_key:
-    key: "{{ lookup('file', ssh_key.priv + '.pub') }}"
+    exclusive: "{{ ssh_key['exclusive'] | default(false) }}"
+    key: "{{ user_ssh_key_content }}"
+    key_options: "{{ ssh_key['key_options'] | default(omit) }}"
     state: present
     user: "{{ user.name }}"
   loop: "{{ user['ssh']['keys'] }}"
   loop_control:
     loop_var: ssh_key
   no_log: true
+  vars:
+    # Resolved key content: inline `key` takes priority over the `pub`
+    # file path; the ternary avoids reading the file when `key` is set.
+    user_ssh_key_content: >-
+      {{ ssh_key['key'] if ssh_key['key'] is defined
+         else lookup('file', ssh_key['pub']) }}

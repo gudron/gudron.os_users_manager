@@ -76,7 +76,38 @@ Role Variables
     The dictionary of user ssh settings.
 
     * `keys: list`
-      The list of user ssh private and public keys
+      The list of user ssh public key items. Each item defines:
+
+      * `key: string`
+        Inline public key content (e.g. `ssh-ed25519 AAAA... user@host`).
+        Optional; takes priority over `pub` when both are set.
+
+      * `pub: string`
+        Path to a public key file on the control machine (read via
+        `lookup('file', ...)`). Optional; used when `key` is not set.
+
+      * `key_options: string`
+        Optional authorized_keys options (e.g.
+        `from="10.0.0.0/8",no-port-forwarding`), passed to the
+        `authorized_key` module as `key_options`.
+
+      * `exclusive: boolean`
+        Optional, defaults to `false`. When `true`, all authorized
+        keys not listed in `keys` are revoked for the user.
+
+      * `comment: string`
+        Optional label of the key item used in error messages.
+
+      Key items are validated before installation: an item without
+      both `key` and `pub`, or a resolved key that does not start
+      with a supported key type (`ssh-rsa`, `ssh-ed25519`,
+      `ecdsa-sha2-nistp256/384/521`), fails the play with a clear
+      error message.
+
+      > **Breaking change:** the `priv` field was removed. `pub` now
+      > means a path to the PUBLIC key file (previously the role read
+      > `<priv>.pub` and ignored `pub`). Paths to private keys must
+      > not be passed to the role anymore.
 
 Passwords and ansible-vault
 ---------------------------
@@ -145,9 +176,12 @@ Example Playbook
                   - example_group
                 ssh:
                   keys:
-                    - priv: /path/to/existen/ssh/key/ansible_example.pem
-                      pub: /path/to/existen/ssh/key/ansible_example.pem.pub
+                    - pub: /path/to/ssh/keys/ansible_example.pub
+                      key_options: from="10.0.0.0/8",no-port-forwarding
                       comment: ansible_example
+                    - key: "ssh-ed25519 AAAA... example@example.com"
+                      exclusive: true
+                      comment: ansible_example_inline
 
 License
 -------
