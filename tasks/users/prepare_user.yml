@@ -3,11 +3,14 @@
   ansible.builtin.user:
     append: "{{ user.append_groups | default(false) }}"
     create_home: true
+    expires: "{{ user.expires | default(omit) }}"
     groups: "{{ user.groups | default([]) | join(',') }}"
     name: "{{ user.name }}"
     password: "{{ user_password }}"
+    password_lock: "{{ user.locked | default(omit) }}"
+    remove: "{{ user.remove_home | default(false) }}"
     shell: "{{ shells[user.shell | basename]['bin_path'] | default('/bin/ash') }}"
-    state: present
+    state: "{{ user.state | default('present') }}"
     update_password: "{{ 'always' if user.force_password_change | default(false) else 'on_create' }}"
   no_log: true
   # notify:
@@ -26,6 +29,9 @@
     owner: "{{ user.name }}"
     path: "/home/{{ user.name }}/.ssh/"
     state: directory
+  # Skip SSH key management for removed users: otherwise the role would
+  # re-create the home directory content of a deleted account.
+  when: user.state | default('present') == 'present'
 
 - name: Check user SSH key items
   ansible.builtin.assert:
@@ -37,10 +43,14 @@
     quiet: true
     that:
       - ssh_key['key'] is defined or ssh_key['pub'] is defined
-  loop: "{{ user['ssh']['keys'] }}"
+  # The `default([])` guard keeps the loop expandable for users without
+  # SSH keys (e.g. removed accounts), where the `when` condition skips
+  # every item anyway.
+  loop: "{{ user['ssh']['keys'] | default([]) }}"
   loop_control:
     index_var: ssh_key_index
     loop_var: ssh_key
+  when: user.state | default('present') == 'present'
 
 - name: Check user SSH key formats
   ansible.builtin.assert:
@@ -54,7 +64,7 @@
       - >-
         user_ssh_key_content
         is match('^(ssh-rsa|ssh-ed25519|ecdsa-sha2-nistp(256|384|521)) ')
-  loop: "{{ user['ssh']['keys'] }}"
+  loop: "{{ user['ssh']['keys'] | default([]) }}"
   loop_control:
     index_var: ssh_key_index
     loop_var: ssh_key
@@ -64,6 +74,7 @@
     user_ssh_key_content: >-
       {{ ssh_key['key'] if ssh_key['key'] is defined
          else lookup('file', ssh_key['pub']) }}
+  when: user.state | default('present') == 'present'
 
 - name: Put user SSH public key
   ansible.posix.authorized_key:
@@ -72,7 +83,7 @@
     key_options: "{{ ssh_key['key_options'] | default(omit) }}"
     state: present
     user: "{{ user.name }}"
-  loop: "{{ user['ssh']['keys'] }}"
+  loop: "{{ user['ssh']['keys'] | default([]) }}"
   loop_control:
     loop_var: ssh_key
   no_log: true
@@ -82,3 +93,4 @@
     user_ssh_key_content: >-
       {{ ssh_key['key'] if ssh_key['key'] is defined
          else lookup('file', ssh_key['pub']) }}
+  when: user.state | default('present') == 'present'

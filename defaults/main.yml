@@ -16,6 +16,18 @@ users_list_params:
     groups:
       - sudo
       - example_group
+    # Offboarding options (all optional):
+    #   `state: absent` removes the user; the home directory is kept
+    #     unless `remove_home: true` is set;
+    #   `locked: true` locks the user password without removing the
+    #     account (when omitted, the current lock state is left
+    #     unchanged; `locked: false` explicitly unlocks);
+    #   `expires` sets the account expiry date as a Unix timestamp
+    #     (seconds since epoch; a negative value clears the expiry).
+    # state: present
+    # locked: true
+    # expires: 1893456000
+    # remove_home: false
     ssh:
       # Each key item defines `key` (inline public key content) or
       # `pub` (path to a public key file on the control machine);

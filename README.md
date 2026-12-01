@@ -87,6 +87,58 @@ Role Variables
     role. Set `append_groups: true` if some of the user's group
     memberships are managed outside this role.
 
+  * `state: string`
+    User account state: `present` (default) or `absent`. Optional.
+
+    When `absent`, the user account is removed. The home directory is
+    kept unless `remove_home: true` is set. SSH key management tasks
+    (the `~/.ssh` directory and `authorized_keys`) are skipped for
+    removed users, so the role never re-creates home directory content
+    of a deleted account. Other parameters (`shell`, `groups`,
+    `password`, ...) are ignored by the user module when `absent`,
+    but `shell` must still pass input validation.
+
+  * `locked: boolean`
+    Flag indicating that the user password must be locked
+    (mapped to the `password_lock` parameter of the `user` module).
+    Optional; when not set, the current lock state is left unchanged.
+    Set `locked: true` to lock the password, `locked: false` to
+    explicitly unlock it.
+
+    Locking disables password authentication but does not remove the
+    account; it can be unlocked by setting `locked: false`. Note that
+    locking the password does not block key-based SSH logins.
+
+  * `expires: integer`
+    Account expiry date as a Unix timestamp (seconds since epoch).
+    Optional; when not set, the module parameter is omitted and the
+    current expiry is left unchanged. A negative value clears the
+    expiry date (supported on GNU/Linux and FreeBSD).
+
+  * `remove_home: boolean`
+    Flag indicating that the home directory and mail spool must be
+    removed together with the user when `state: absent` (mapped to
+    the `remove` parameter of the `user` module). Defaults to
+    `false` (the home directory is kept).
+
+    ```yaml
+    users_list_params:
+      # Temporary lock: the user cannot log in with a password.
+      - name: example_user
+        shell: /bin/bash
+        locked: true
+
+      # Expire the account at 2030-01-01 00:00:00 UTC.
+      - name: example_user
+        shell: /bin/bash
+        expires: 1893456000
+
+      # Remove the user, keeping the home directory.
+      - name: example_user
+        shell: /bin/bash
+        state: absent
+    ```
+
   * `ssh: dict`
     The dictionary of user ssh settings.
 
@@ -148,6 +200,8 @@ rules:
       `false` on Ubuntu/Debian);
 
     * `groups`, when set, must be a list of group names.
+
+    * `state`, when set, must be `present` or `absent`.
 
 Password and password hash values are never included in validation
 error messages.

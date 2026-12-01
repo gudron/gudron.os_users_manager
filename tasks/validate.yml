@@ -36,7 +36,7 @@
       {{
         users_list_params
         | map('dict2items')
-        | map('selectattr', 'key', 'in', ['name', 'shell', 'groups'])
+        | map('selectattr', 'key', 'in', ['name', 'shell', 'groups', 'state'])
         | map('items2dict')
         | list
       }}
@@ -91,6 +91,18 @@
     quiet: true
     that:
       - user['shell'] | default('') | basename in shells
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
+
+- name: Check user states are supported
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": "state" must be "present"
+      or "absent".
+    quiet: true
+    that:
+      - user['state'] is not defined or user['state'] in ['absent', 'present']
   loop: "{{ users_list_params_validated }}"
   loop_control:
     loop_var: user
