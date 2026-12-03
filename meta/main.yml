@@ -10,9 +10,9 @@ galaxy_info:
     # Codenames are required by the Galaxy metadata schema.
     - name: Ubuntu
       versions:
-        - focal
         - jammy
         - noble
+        - resolute
     - name: Debian
       versions:
         - bullseye
