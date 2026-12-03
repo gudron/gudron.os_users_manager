@@ -6,6 +6,32 @@
   vars_files:
     - vars/test_fixtures.yml
   tasks:
+    # Debian 10 and 11 are end-of-life: their packages were moved to
+    # archive.debian.org and the default mirrors no longer serve
+    # them. Point apt at the archive before any apt operation runs.
+    - name: Point apt sources to archive.debian.org on Debian 10 and 11
+      ansible.builtin.copy:
+        content: |
+          deb http://archive.debian.org/debian {{ ansible_distribution_release }} main
+          deb http://archive.debian.org/debian-security {{ ansible_distribution_release }}{{ '/updates' if ansible_distribution_release == 'buster' else '-security' }} main
+          deb http://archive.debian.org/debian {{ ansible_distribution_release }}-updates main
+        dest: /etc/apt/sources.list
+        mode: '0644'
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version in ['10', '11']
+
+    # Release files on archive.debian.org are no longer re-signed,
+    # so apt considers them expired; disable the validity check.
+    - name: Disable apt Release validity checks on Debian 10 and 11
+      ansible.builtin.copy:
+        content: 'Acquire::Check-Valid-Until "false";'
+        dest: /etc/apt/apt.conf.d/99archive-no-valid-until
+        mode: '0644'
+      when:
+        - ansible_distribution == 'Debian'
+        - ansible_distribution_major_version in ['10', '11']
+
     # Minimal Alpine images do not ship the shadow package, so the
     # user and group modules cannot manage accounts there.
     - name: Install shadow package on Alpine
