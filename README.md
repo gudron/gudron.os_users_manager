@@ -3,6 +3,19 @@ gudron.os_users_manager
 
 Role for manage operation system users and groups
 
+Supported platforms
+-------------------
+
+The role supports and is tested on the following platforms:
+
+  * Ubuntu 22.04 (jammy), 24.04 (noble) and 26.04 (resolute);
+  * Debian 10 (buster), 11 (bullseye), 12 (bookworm) and 13 (trixie);
+  * Alpine Linux (all releases; tested on 3.23).
+
+Support for Ubuntu 20.04 (focal) was dropped as it reached end of
+life. Older legacy platforms (Ubuntu 16.04/18.04, Debian 8/9 and
+Alpine 3.11) are no longer declared or supported.
+
 Role Variables
 --------------
 
@@ -299,8 +312,10 @@ Run the full test sequence:
 molecule test
 ```
 
-The scenario converges the role on Debian, Ubuntu and Alpine
-containers and verifies the security requirements: no empty or
+The default scenario converges the role on containers for every
+supported platform listed in [Supported platforms](#supported-platforms)
+(Ubuntu 22.04/24.04/26.04, Debian 10/11/12/13 and Alpine 3.23) and
+verifies the security requirements: no empty or
 unusable password fields for active users, correct password hashes,
 untouched password hashes of pre-existing users (the default
 `update_password: on_create` behaviour), locked accounts for users
