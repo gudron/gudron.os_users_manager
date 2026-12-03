@@ -15,8 +15,10 @@ galaxy_info:
         - resolute
     - name: Debian
       versions:
+        - buster
         - bullseye
         - bookworm
+        - trixie
     - name: Alpine
       versions:
         - all
