@@ -14,6 +14,9 @@ os_users_manager_shells:
     bin_path: /bin/ash
   "false":
     bin_path: /bin/false
+  fish:
+    bin_path: /usr/bin/fish
+    package_name: fish
   sh:
     bin_path: /bin/sh
   "true":

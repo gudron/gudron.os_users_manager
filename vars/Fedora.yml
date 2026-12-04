@@ -12,6 +12,9 @@ os_users_manager_shells:
   dash:
     bin_path: /bin/ash
     package_name: ash
+  fish:
+    bin_path: /usr/bin/fish
+    package_name: fish
   zsh:
     bin_path: /bin/zsh
     package_name: zsh

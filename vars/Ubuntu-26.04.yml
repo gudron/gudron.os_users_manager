@@ -15,6 +15,11 @@ os_users_manager_shells:
     package_name: dash
   "false":
     bin_path: /bin/false
+  fish:
+    bin_path: /usr/bin/fish
+    package_name: fish
+    repository_name: >-
+      deb {{ ubuntu_mirror }} {{ ansible_distribution_release }} universe
   sh:
     bin_path: /bin/sh
     package_name: dash
@@ -23,3 +28,11 @@ os_users_manager_shells:
   zsh:
     bin_path: /bin/zsh
     package_name: zsh
+
+# Referenced by the repository_name catalog entry (kept for catalog
+# identity with gudron.shells); archive.ubuntu.com serves only x86
+# packages, other architectures are hosted on ports.ubuntu.com
+ubuntu_mirror: >-
+  {{ 'http://archive.ubuntu.com/ubuntu'
+     if ansible_architecture in ['x86_64', 'i386', 'i686']
+     else 'http://ports.ubuntu.com/ubuntu-ports' }}

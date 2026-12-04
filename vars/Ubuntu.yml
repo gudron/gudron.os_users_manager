@@ -16,6 +16,11 @@ os_users_manager_shells:
     package_name: dash
   "false":
     bin_path: /bin/false
+  fish:
+    bin_path: /usr/bin/fish
+    package_name: fish
+    repository_name: >-
+      deb {{ ubuntu_mirror }} {{ ansible_distribution_release }} universe
   sh:
     bin_path: /bin/sh
     package_name: dash
