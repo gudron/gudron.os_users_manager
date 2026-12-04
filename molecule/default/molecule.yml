@@ -50,6 +50,11 @@ provisioner:
     # scenario runs. The verify stage scans the log for leaked test
     # passwords and password hashes and removes it afterwards.
     ANSIBLE_LOG_PATH: ./ansible-output.log
+    # The fixtures reference the test SSH public key by a
+    # vault-encrypted path, so a non-interactive vault password is
+    # required; the file is a throwaway fixture of this scenario,
+    # relative to the scenario directory.
+    ANSIBLE_VAULT_PASSWORD_FILE: ./vault-password
 
 scenario:
   name: default

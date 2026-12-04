@@ -1,4 +1,27 @@
 ---
+# The fixtures reference the test SSH public key by a vault-encrypted
+# path, so a throwaway key pair is generated on the control node
+# before the role runs. The private half of the fixture never leaves
+# the control node and is never passed to the role.
+- name: Prepare test SSH key pair on the control node
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  tasks:
+    - name: Create directory for the SSH key pair fixture
+      ansible.builtin.file:
+        path: '{{ playbook_dir }}/files/keys'
+        state: directory
+        mode: '0700'
+
+    # `creates` keeps the pair idempotent: the idempotence stage and
+    # repeated runs reuse the existing pair instead of regenerating
+    # it, and the play is a no-op when the key already exists.
+    - name: Generate the fixture SSH key pair
+      ansible.builtin.command:
+        cmd: 'ssh-keygen -t ed25519 -C molecule-test-fixture -f {{ playbook_dir }}/files/keys/id_ed25519 -q -N ""'
+        creates: '{{ playbook_dir }}/files/keys/id_ed25519'
+
 - name: Prepare test platforms
   hosts: all
   become: true

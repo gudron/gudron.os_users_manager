@@ -1,10 +1,14 @@
 ---
 # Test fixtures of the scenario. All values are fictitious: the
-# passwords, the sha512crypt hashes (fixed salts) and the SSH key pair
-# exist only for this scenario; the private part of the SSH key was
-# discarded. The file is loaded via vars_files by the converge,
-# prepare and verify plays (molecule.yml cannot carry these values
-# because it interpolates `$` sequences as environment placeholders).
+# passwords and the sha512crypt hashes (fixed salts) exist only for
+# this scenario. The SSH key pair is not stored here: the prepare
+# stage generates a throwaway pair on the control node at every
+# scenario run, the public half is referenced by a vault-encrypted
+# path below and the private half never leaves the control node (its
+# directory is gitignored). The file is loaded via vars_files by the
+# converge, prepare and verify plays (molecule.yml cannot carry these
+# values because it interpolates `$` sequences as environment
+# placeholders).
 molecule_test_groups:
   - name: molecule_ops
 
@@ -32,12 +36,25 @@ molecule_test_users:
     shell: /bin/bash
     password_hash: '$6$rounds=656000$moleculesalt0001$CQTcXmdnDUHxD8zAfKwZEC75TT..JmVOUa6QW.YqK/07yBB2/hRvWpJUUSr8omAT5PjIXB3RXTeIUwr4yFL38/'
 
-  # The role must install the inline SSH public key.
+  # The role must install the SSH public key resolved from the file
+  # referenced by the vault-encrypted path below.
   - name: molecule_keyed
     shell: /bin/bash
     ssh:
       keys:
-        - key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHM5k0hP3+IlG/w4kFDETMMVjFlt+7N0XERcShKOJh/8 molecule-test-fixture'
+        # The value under `pub` is the path to the public key file,
+        # encrypted with ansible-vault. To regenerate it, run from
+        # the scenario directory:
+        # ansible-vault encrypt_string --vault-password-file ./vault-password 'files/keys/id_ed25519.pub'
+        # and paste the output below under `pub: !vault |` with
+        # matching indentation.
+        - pub: !vault |
+            $ANSIBLE_VAULT;1.1;AES256
+            63653231326637306438633136326362306464613634643766383537333566666433306465303230
+            6532616238636264383030303537313435373131363065610a633564653266333966313435353838
+            38353730633165383763313330373861663134306139623964373234353830333430376464633765
+            6632326432663239380a343231376533333836356364613532356131366363353432303233303038
+            62616331383566393535356633663932666261333137356634366538393933313466
           comment: molecule_fixture
 
   # Without any password the role must lock the account.
@@ -47,7 +64,3 @@ molecule_test_users:
 # Hash of the fictitious password the prepare stage sets on
 # `molecule_preserved`; verify asserts the role did not change it.
 molecule_preserved_password_hash: '$6$rounds=656000$moleculesalt0002$.UkrRdFUfk8qEk4t1kUGrojb0ohz88Fvz.DUa8Ko74aUqLIrmk2ycSPFK2pZ5OTJEQW0AkJjg0VQ0xNr.jwJD.'
-
-# Public part of the throwaway SSH key pair of the `molecule_keyed`
-# fixture.
-molecule_ssh_public_key: 'ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHM5k0hP3+IlG/w4kFDETMMVjFlt+7N0XERcShKOJh/8 molecule-test-fixture'
