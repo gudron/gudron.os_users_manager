@@ -9,3 +9,46 @@
     users_list_params: '{{ molecule_test_users }}'
   roles:
     - role: gudron.os_users_manager
+
+# The play carries no secret-bearing variables: input validation runs
+# on sanitized user dicts, so the expected failure stays safe for the
+# run log scanned by the verify stage.
+- name: Verify unknown shells are rejected
+  hosts: all
+  become: true
+  tasks:
+    - name: Run the role with an unsupported user shell
+      block:
+        - name: Run the role with a shell missing from the catalog
+          ansible.builtin.include_role:
+            name: gudron.os_users_manager
+          vars:
+            # noqa comments: these are interface variables of the
+            # included role, not variables of this playbook.
+            groups_list_params: []  # noqa: var-naming[no-role-prefix]
+            users_list_params:  # noqa: var-naming[no-role-prefix]
+              - name: molecule_noshell
+                shell: /bin/nosuchshell
+
+        - name: Fail when an unsupported shell was accepted
+          ansible.builtin.fail:
+            msg: >-
+              The role must fail validation for a user shell missing
+              from the OS catalog.
+      rescue:
+        - name: Check the validation error names the offending shell
+          ansible.builtin.assert:
+            fail_msg: >-
+              The validation error message must name the offending
+              shell "/bin/nosuchshell".
+            quiet: true
+            that:
+              - ansible_failed_result is defined
+              # A looped assert fails with a generic top-level message
+              # ("One or more items failed"); the per-item messages
+              # naming the offending shell live in results[*].msg.
+              - >-
+                '/bin/nosuchshell'
+                in (ansible_failed_result.results | default([])
+                    | selectattr('msg', 'defined')
+                    | map(attribute='msg') | join(' '))
