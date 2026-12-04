@@ -1,10 +1,12 @@
 ---
-# Fall back to OtherLinux.yml when the distribution has no dedicated
-# vars file; role-relative paths are resolved by first_found in the
+# Prefer a distribution-version-specific vars file, then the generic
+# distribution file, and fall back to OtherLinux.yml when neither
+# exists; role-relative paths are resolved by first_found in the
 # role's vars/ directory.
 - name: Include OS-specific variables
   ansible.builtin.include_vars: "{{ item }}"
   with_first_found:
+    - "{{ ansible_distribution }}-{{ ansible_distribution_version }}.yml"
     - "{{ ansible_distribution }}.yml"
     - OtherLinux.yml
 

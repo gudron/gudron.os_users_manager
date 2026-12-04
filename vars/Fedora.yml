@@ -1,5 +1,8 @@
 ---
-shells:
+# Only the variable name follows the role-prefixed contract; the
+# entry content is preserved as is. Fedora is not covered by molecule
+# tests, so the entries are not verified by the scenario.
+os_users_manager_shells:
   bash:
     bin_path: /bin/bash
     package_name: bash

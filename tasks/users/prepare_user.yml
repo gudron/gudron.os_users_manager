@@ -9,7 +9,7 @@
     password: "{{ user_password }}"
     password_lock: "{{ user.locked | default(omit) }}"
     remove: "{{ user.remove_home | default(false) }}"
-    shell: "{{ shells[user.shell | basename]['bin_path'] | default('/bin/ash') }}"
+    shell: "{{ os_users_manager_shells[user.shell | basename]['bin_path'] }}"
     state: "{{ user.state | default('present') }}"
     update_password: "{{ 'always' if user.force_password_change | default(false) else 'on_create' }}"
   no_log: true

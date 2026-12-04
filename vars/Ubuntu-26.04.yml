@@ -1,0 +1,25 @@
+---
+# The ash package does not exist in Ubuntu 26.04 repositories, so ash
+# maps to its direct descendant dash. The rest of the catalog is
+# identical to vars/Ubuntu.yml and to the shell catalog of the same
+# OS in the gudron.shells role.
+os_users_manager_shells:
+  ash:
+    bin_path: /bin/dash
+    package_name: dash
+  bash:
+    bin_path: /bin/bash
+    package_name: bash
+  dash:
+    bin_path: /bin/dash
+    package_name: dash
+  "false":
+    bin_path: /bin/false
+  sh:
+    bin_path: /bin/sh
+    package_name: dash
+  "true":
+    bin_path: /bin/true
+  zsh:
+    bin_path: /bin/zsh
+    package_name: zsh

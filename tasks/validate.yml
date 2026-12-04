@@ -87,10 +87,27 @@
     fail_msg: >-
       User "{{ user['name'] }}": shell "{{ user['shell'] }}" is not
       supported on this OS; the shell basename must be one of:
-      {{ shells.keys() | sort | join(', ') }}.
+      {{ os_users_manager_shells.keys() | sort | join(', ') }}.
     quiet: true
     that:
-      - user['shell'] | default('') | basename in shells
+      - user['shell'] | default('') | basename in os_users_manager_shells
+  loop: "{{ users_list_params_validated }}"
+  loop_control:
+    loop_var: user
+
+- name: Check user shell catalog entries have a binary path
+  ansible.builtin.assert:
+    fail_msg: >-
+      User "{{ user['name'] }}": the catalog entry for shell
+      "{{ user['shell'] }}" has no non-empty "bin_path"; the
+      "os_users_manager_shells" catalog is broken or was overridden
+      with an incomplete entry.
+    quiet: true
+    that:
+      - os_users_manager_shells[user['shell'] | basename].bin_path is defined
+      - >-
+        os_users_manager_shells[user['shell'] | basename].bin_path
+        | default('') | length > 0
   loop: "{{ users_list_params_validated }}"
   loop_control:
     loop_var: user

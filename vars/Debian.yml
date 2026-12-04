@@ -1,21 +1,26 @@
 ---
-shells:
-  dash:
+# The catalog is data-only in this role (no package installation
+# happens here); its content is kept identical to the shell catalog
+# of the same OS in the gudron.shells role.
+os_users_manager_shells:
+  # On Debian the ash shell is provided by the dash package: dash is
+  # the direct descendant of the original ash
+  ash:
     bin_path: /bin/dash
     package_name: dash
   bash:
     bin_path: /bin/bash
     package_name: bash
-  ash:
+  dash:
     bin_path: /bin/dash
     package_name: dash
+  "false":
+    bin_path: /bin/false
+  sh:
+    bin_path: /bin/sh
+    package_name: dash
+  "true":
+    bin_path: /bin/true
   zsh:
     bin_path: /bin/zsh
     package_name: zsh
-  sh:
-    bin_path: /bin/sh
-    package_name: sh
-  "true":
-    bin_path: /bin/true
-  "false":
-    bin_path: /bin/false

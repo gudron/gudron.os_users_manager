@@ -1,21 +1,34 @@
 ---
-shells:
+# The catalog is data-only in this role (no package or repository
+# installation happens here); its content is kept identical to the
+# shell catalog of the same OS in the gudron.shells role.
+os_users_manager_shells:
+  ash:
+    bin_path: /bin/ash
+    package_name: ash
+    repository_name: >-
+      deb {{ ubuntu_mirror }} {{ ansible_distribution_release }} universe
   bash:
     bin_path: /bin/bash
     package_name: bash
   dash:
     bin_path: /bin/dash
     package_name: dash
-  ash:
-    bin_path: /bin/ash
-    package_name: ash
+  "false":
+    bin_path: /bin/false
+  sh:
+    bin_path: /bin/sh
+    package_name: dash
+  "true":
+    bin_path: /bin/true
   zsh:
     bin_path: /bin/zsh
     package_name: zsh
-  sh:
-    bin_path: /bin/sh
-    package_name: sh
-  "true":
-    bin_path: /bin/true
-  "false":
-    bin_path: /bin/false
+
+# Referenced by the repository_name catalog entry (kept for catalog
+# identity with gudron.shells); archive.ubuntu.com serves only x86
+# packages, other architectures are hosted on ports.ubuntu.com
+ubuntu_mirror: >-
+  {{ 'http://archive.ubuntu.com/ubuntu'
+     if ansible_architecture in ['x86_64', 'i386', 'i686']
+     else 'http://ports.ubuntu.com/ubuntu-ports' }}

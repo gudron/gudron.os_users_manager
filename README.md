@@ -39,7 +39,9 @@ Role Variables
 
   * `shell: string`
     User shell. Required; the shell basename must be a key of the
-    OS-specific `shells` whitelist (see [Input validation](#input-validation)).
+    OS-specific `os_users_manager_shells` catalog (see
+    [Shell catalog](#shell-catalog) and
+    [Input validation](#input-validation)).
 
   * `is_sudo: boolean`
     Flag indicating that the user is an sudo.
@@ -208,9 +210,10 @@ rules:
       underscores or dashes);
 
     * `shell` is required; its basename must be one of the shells
-      supported by the target OS (the `shells` whitelist from
-      `vars/<distribution>.yml`, e.g. `bash`, `zsh`, `sh`, `true`,
-      `false` on Ubuntu/Debian);
+      supported by the target OS (a key of the
+      `os_users_manager_shells` catalog from `vars/<distribution>.yml`,
+      e.g. `bash`, `zsh`, `sh`, `true`, `false` on Ubuntu/Debian);
+      the resolved catalog entry must carry a non-empty `bin_path`;
 
     * `groups`, when set, must be a list of group names.
 
@@ -218,6 +221,57 @@ rules:
 
 Password and password hash values are never included in validation
 error messages.
+
+Shell catalog
+-------------
+
+The user's login shell is resolved through the internal per-OS
+catalog `os_users_manager_shells`, loaded from
+`vars/<distribution>.yml` (a `vars/<distribution>-<version>.yml`
+file takes priority when it exists; `vars/OtherLinux.yml` is the
+fallback). Each catalog entry describes one shell, keyed by its
+basename:
+
+  * `bin_path: string`
+    Absolute path of the shell executable. Always set; the user's
+    `shell` resolves to this path.
+
+  * `package_name: string`
+    The OS package providing the shell. Omitted for shells provided
+    by the base system (the busybox shells on Alpine, the `true` and
+    `false` service shells).
+
+  * `repository_name: string`
+    Optional description of the repository providing the package.
+    Inert data in this role (the role installs no packages); kept
+    for catalog identity with `gudron.shells`. The `ubuntu_mirror`
+    variable in `vars/Ubuntu.yml` exists only so that this entry
+    template renders; the role never adds repositories.
+
+The catalog content for Ubuntu, Debian, Alpine and OtherLinux is
+identical to the shell catalog of the same OS in the
+[gudron.shells](https://github.com/gudron/gudron.shells) role, so
+both roles can run in a single play (e.g. via the `gudron.os_users`
+meta-role) without interfering with each other. Documented
+deviations:
+
+  * On Debian, `ash` maps to the `dash` package: dash is the direct
+    descendant of the original ash.
+  * On Ubuntu 26.04 the `ash` package does not exist in the
+    distribution repositories, so `ash` maps to `/bin/dash`
+    (`vars/Ubuntu-26.04.yml`).
+
+Fedora (`vars/Fedora.yml`) is declared as a supported platform, but
+it is not covered by the molecule scenario, so its catalog entries
+are not verified by tests.
+
+An unknown shell (a basename missing from the catalog) fails
+input validation with an explicit error message naming the
+offending shell and listing the supported ones; an entry without a
+non-empty `bin_path` (e.g. a broken catalog override via extra
+vars) also fails validation. There is no fallback shell: earlier
+versions silently assigned `/bin/ash` to users with an
+unresolvable shell, which masked catalog mismatches.
 
 Passwords and ansible-vault
 ---------------------------

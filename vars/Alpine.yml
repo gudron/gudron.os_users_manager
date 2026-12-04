@@ -1,21 +1,23 @@
 ---
-shells:
-  dash:
+# The catalog is data-only in this role (no package installation
+# happens here); its content is kept identical to the shell catalog
+# of the same OS in the gudron.shells role.
+os_users_manager_shells:
+  # Entries without package_name are provided by the busybox base
+  # system and have no dedicated package
+  ash:
     bin_path: /bin/ash
-    package_name: ash
   bash:
     bin_path: /bin/bash
     package_name: bash
-  ash:
+  dash:
     bin_path: /bin/ash
-    package_name: ash
+  "false":
+    bin_path: /bin/false
+  sh:
+    bin_path: /bin/sh
+  "true":
+    bin_path: /bin/true
   zsh:
     bin_path: /bin/zsh
     package_name: zsh
-  sh:
-    bin_path: /bin/sh
-    package_name: sh
-  "true":
-    bin_path: /bin/true
-  "false":
-    bin_path: /bin/false

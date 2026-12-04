@@ -1,21 +1,24 @@
 ---
-shells:
-  bash:
-    bin_path: /bin/bash
-    package_name: bash
+# The catalog is data-only in this role (no package installation
+# happens here); its content is kept identical to the shell catalog
+# of the same OS in the gudron.shells role.
+os_users_manager_shells:
   ash:
     bin_path: /bin/ash
     package_name: ash
+  bash:
+    bin_path: /bin/bash
+    package_name: bash
   dash:
     bin_path: /bin/ash
     package_name: ash
-  zsh:
-    bin_path: /bin/zsh
-    package_name: zsh
+  "false":
+    bin_path: /bin/false
   sh:
     bin_path: /bin/sh
     package_name: sh
   "true":
     bin_path: /bin/true
-  "false":
-    bin_path: /bin/false
+  zsh:
+    bin_path: /bin/zsh
+    package_name: zsh
